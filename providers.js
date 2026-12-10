@@ -339,4 +339,40 @@ export async function searchRadios(query) {
   }));
 }
 
+// ---------------------------------------------------------------- affiches de films et séries (Cinemeta, sans clé)
+
+const posterCache = new Map();
+
+export async function searchTitles(query, type) {
+  const q = String(query ?? '').trim().slice(0, 120);
+  if (!q) throw httpError(400, 'Tape le titre d’un film ou d’une série');
+  const kind = type === 'serie' ? 'series' : 'movie';
+  const key = `${kind}:${q.toLowerCase()}`;
+  const hit = posterCache.get(key);
+  if (hit && Date.now() - hit.at < 24 * 3600_000) return hit.data;
+
+  let list = [];
+  try {
+    const res = await fetchJson(`https://v3-cinemeta.strem.io/catalog/${kind}/top/search=${encodeURIComponent(q)}.json`, { timeout: 8000 });
+    list = (res.metas ?? []).filter((m) => m.poster && m.imdb_id).slice(0, 8).map((m) => ({
+      name: m.name,
+      year: String(m.releaseInfo ?? '').slice(0, 4),
+      poster: `https://images.metahub.space/poster/medium/${m.imdb_id}/img`,
+    }));
+  } catch { /* on tente TVmaze pour les séries */ }
+
+  if (!list.length && kind === 'series') {
+    const shows = await fetchJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`, { timeout: 8000 }).catch(() => []);
+    list = shows.filter((s) => s.show?.image).slice(0, 8).map(({ show }) => ({
+      name: show.name,
+      year: String(show.premiered ?? '').slice(0, 4),
+      poster: show.image.original || show.image.medium,
+    }));
+  }
+
+  if (posterCache.size > 500) posterCache.clear();
+  posterCache.set(key, { at: Date.now(), data: list });
+  return list;
+}
+
 export const PROVIDERS = { weather, freegames, deals, launches, crypto, ephemeris, webstatus, fun, prices };

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROVIDERS, searchRadios } from './providers.js';
+import { PROVIDERS, searchRadios, searchTitles } from './providers.js';
 import { searchPrices } from './prices.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -30,7 +30,7 @@ const UA = 'Mozilla/5.0 (compatible; Kiosque/1.0)';
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 
 const SECTION_TYPES = new Set([
-  'links', 'rss', 'iframe', 'esport', 'youtube', 'flags', 'notes',
+  'links', 'rss', 'iframe', 'esport', 'youtube', 'flags', 'notes', 'watchlist',
   'weather', 'radio', 'freegames', 'deals', 'launches', 'crypto', 'ephemeris', 'pokemon', 'webstatus', 'countdown', 'fun', 'timer', 'prices',
 ]);
 
@@ -631,6 +631,7 @@ const routes = {
   'GET /api/esport': (req, url) => getEsport(url.searchParams.get('section') ?? '', url.searchParams.has('force')),
   'GET /api/data': (req, url) => getWidgetData(url.searchParams.get('section') ?? '', url.searchParams.has('force')),
   'GET /api/radio/search': (req, url) => { requireAuth(req); return searchRadios(url.searchParams.get('q')); },
+  'GET /api/watchlist/search': (req, url) => searchTitles(url.searchParams.get('q'), url.searchParams.get('type')),
   'GET /api/prices/search': (req, url) => { requireAuth(req); return searchPrices(url.searchParams.get('q')); },
   'GET /healthz': () => ({ ok: true }),
 };

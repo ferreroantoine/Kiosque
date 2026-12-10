@@ -5,6 +5,7 @@ import { buildEsport } from './widgets/esport.js';
 import { buildYoutube } from './widgets/youtube.js';
 import { buildFlags } from './widgets/flags.js';
 import { buildNotes } from './widgets/notes.js';
+import { buildWatchlist } from './widgets/watchlist.js';
 import { buildWeather } from './widgets/weather.js';
 import { buildRadio } from './widgets/radio.js';
 import { buildFreeGames, buildDeals } from './widgets/games.js';
@@ -24,6 +25,7 @@ const BUILDERS = {
   youtube: buildYoutube,
   flags: buildFlags,
   notes: buildNotes,
+  watchlist: buildWatchlist,
   weather: buildWeather,
   radio: buildRadio,
   freegames: buildFreeGames,

@@ -14,6 +14,7 @@ Un dashboard auto-hébergé, moderne et entièrement configurable depuis la page
 | **YouTube** | Dernières vidéos de tes chaînes, lecture dans la page |
 | **E-sport** | Matchs majeurs du jour avec logos, scores et badge « En direct » (clé PandaScore) |
 | **Notes** | Notes avec tags colorés et recherche, gardées dans le navigateur |
+| **Watchlist** | Les films et séries à voir, en grille d'affiches (trouvées toutes seules via Cinemeta) ; on coche un titre une fois vu (gardée dans le navigateur) |
 | **Devine le pays** | Quiz sur les drapeaux |
 | **Météo** | Météo actuelle, 24 prochaines heures (molette ou glisser pour les faire défiler) et 5 jours pour la ville de ton choix ([Open-Meteo](https://open-meteo.com)) |
 | **Radio** | Lecteur de radios en direct (FIP, lofi, jazz…), recherche parmi 50 000 stations, touches multimédia ([Radio Browser](https://www.radio-browser.info)) |
@@ -244,6 +245,6 @@ Les options de chaque type sont visibles dans l'éditeur, ou décrites dans `pub
 
 ## À savoir
 
-- Les notes et le record du quiz sont propres à chaque navigateur.
+- Les notes, la watchlist et le record du quiz sont propres à chaque navigateur.
 - Comparateur de prix : chaque page produit est relue au plus toutes les 3 heures. La courbe reprend les 3 mois d'historique publiés par LeDénicheur (le plus bas et son marchand à chaque changement), complétés chaque jour par les relevés de Kiosque pour chaque boutique, gardés dans `data/prices.json` (120 jours) : mets les deux liens pour une courbe complète dès le premier jour. Avec un filtre de boutiques, la courbe ne garde que les périodes où l'une d'elles était la moins chère, plus les relevés quotidiens. Idealo et LeDénicheur refusent souvent les requêtes venant d'un serveur hébergé (VPS, cloud) : Kiosque passe alors par un relais de lecture ([r.jina.ai](https://jina.ai/reader), gratuit, sans clé), qui ne reçoit que l'adresse des pages produit et des recherches. La recherche passe par Idealo, ou par DuckDuckGo s'il est bloqué.
 - Le dossier `data/` et les fichiers `ma-config*.json` sont exclus de Git : ils contiennent ta configuration et tes clés.

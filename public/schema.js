@@ -56,6 +56,7 @@ export const COMPACT_STEPS = {
   rss: { h: [320, 0], w: [0, 0] },
   links: { h: [0, 0], w: [0, 0] },
   notes: { h: [0, 0], w: [0, 0] },
+  watchlist: { h: [0, 0], w: [0, 0] },
 };
 
 // Champs communs à toutes les sections
@@ -231,6 +232,16 @@ export const TYPES = {
     defaults: () => ({ name: 'Notes', icon: 'i:note', tint: '#a78bfa', span: 3 }),
     fields: [
       { key: 'maxHeight', label: 'Hauteur max de la liste (px)', type: 'number', min: 150, max: 1200, default: 360 },
+    ],
+  },
+
+  watchlist: {
+    label: 'Watchlist',
+    description: 'Les films et séries à voir, en affiches : ajoute un titre, coche-le une fois vu. Gardée dans ton navigateur.',
+    icon: 'tv',
+    defaults: () => ({ name: 'À regarder', icon: 'i:tv', tint: '#f472b6', span: 4 }),
+    fields: [
+      { key: 'maxHeight', label: 'Hauteur max de la grille (px)', type: 'number', min: 200, max: 1600, default: 420 },
     ],
   },
 
