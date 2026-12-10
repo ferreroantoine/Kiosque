@@ -631,7 +631,7 @@ const routes = {
   'GET /api/esport': (req, url) => getEsport(url.searchParams.get('section') ?? '', url.searchParams.has('force')),
   'GET /api/data': (req, url) => getWidgetData(url.searchParams.get('section') ?? '', url.searchParams.has('force')),
   'GET /api/radio/search': (req, url) => { requireAuth(req); return searchRadios(url.searchParams.get('q')); },
-  'GET /api/watchlist/search': (req, url) => searchTitles(url.searchParams.get('q'), url.searchParams.get('type')),
+  'GET /api/watchlist/search': (req, url) => { requireAuth(req); return searchTitles(url.searchParams.get('q'), url.searchParams.get('type')); },
   'GET /api/prices/search': (req, url) => { requireAuth(req); return searchPrices(url.searchParams.get('q')); },
   'GET /healthz': () => ({ ok: true }),
 };

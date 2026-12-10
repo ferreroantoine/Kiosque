@@ -237,10 +237,29 @@ export const TYPES = {
 
   watchlist: {
     label: 'Watchlist',
-    description: 'Les films et séries à voir, en affiches : ajoute un titre, coche-le une fois vu. Gardée dans ton navigateur.',
+    description: 'Les films et séries à voir, en affiches. Ajoute-les et coche ceux déjà vus en mode édition.',
     icon: 'tv',
-    defaults: () => ({ name: 'À regarder', icon: 'i:tv', tint: '#f472b6', span: 4 }),
+    defaults: () => ({ name: 'À regarder', icon: 'i:tv', tint: '#f472b6', span: 4, items: [] }),
     fields: [
+      { key: 'search', label: 'Ajouter un film ou une série', type: 'titlesearch', target: 'items' },
+      {
+        key: 'items', label: 'Titres', type: 'list', addLabel: 'Ajouter un titre à la main',
+        required: 'titre',
+        summary: (it) => [it.titre, it.annee && `(${it.annee})`, it.vu && '· vu'].filter(Boolean).join(' '),
+        summaryIcon: (it) => it.poster || (it.type === 'serie' ? 'i:tv' : 'i:play'),
+        newItem: () => ({ titre: '', type: 'film' }),
+        fields: [
+          { row: [
+            { key: 'titre', label: 'Titre', type: 'text', placeholder: 'Dune : Deuxième partie' },
+            { key: 'type', label: 'Type', type: 'select', default: 'film', options: [{ value: 'film', label: 'Film' }, { value: 'serie', label: 'Série' }] },
+          ] },
+          { row: [
+            { key: 'annee', label: 'Année', type: 'text', placeholder: '2024' },
+            { key: 'vu', label: 'Déjà vu', type: 'toggle', default: false },
+          ] },
+          { key: 'poster', label: 'Affiche', type: 'url', placeholder: 'https://…', hint: 'Remplie par la recherche ci-dessus ; tu peux coller le lien d’une autre image.' },
+        ],
+      },
       { key: 'maxHeight', label: 'Hauteur max de la grille (px)', type: 'number', min: 200, max: 1600, default: 420 },
     ],
   },

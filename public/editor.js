@@ -24,7 +24,7 @@ export async function initEditor(appApi) {
   // En mode édition, cliquer sur une application ouvre son formulaire au lieu du lien
   $('#grid').addEventListener('click', (e) => {
     if (!isEditing()) return;
-    const link = e.target.closest('a.link');
+    const link = e.target.closest('a.link, .wl-item[data-id]');
     if (!link) return;
     e.preventDefault();
     openSectionEditor(link.closest('.card').dataset.id, { focusItem: link.dataset.id });
@@ -426,7 +426,8 @@ export function openSectionEditor(id, { addItem = false, focusItem } = {}) {
   const draft = structuredClone(current);
   const ctx = { focus: {}, secrets: {} };
   if (addItem) {
-    draft.items = [...(draft.items ?? []), { title: '', url: '' }];
+    const itemsField = type.fields.find((f) => f.key === 'items' && f.type === 'list');
+    draft.items = [...(draft.items ?? []), itemsField?.newItem?.() ?? { title: '', url: '' }];
     ctx.focus.items = draft.items.length - 1;
   } else if (focusItem) {
     ctx.focus.items = (draft.items ?? []).findIndex((it) => it.id === focusItem);
@@ -760,6 +761,8 @@ function field(obj, f, ctx) {
       return radioSearchField(f, ctx, id);
     case 'pricesearch':
       return priceSearchField(f, ctx, id);
+    case 'titlesearch':
+      return titleSearchField(f, ctx, id);
     case 'shops':
       return shopsField(obj, f, id);
     case 'datetime': {
@@ -1100,6 +1103,87 @@ function priceSearchField(f, ctx, id) {
     h('div', { class: 'input-group' }, input, btn),
     hint,
     results);
+}
+
+// Recherche de films et séries (affiches Cinemeta) : un clic ajoute le titre à la liste `target`
+function titleSearchField(f, ctx, id) {
+  let kind = 'film';
+  const input = h('input', { id, class: 'input', type: 'search', placeholder: 'Interstellar, The Bear, Dune…', spellcheck: 'false' });
+  const kindSelect = h('select', { class: 'input wl-search-kind', 'aria-label': 'Type' },
+    h('option', { value: 'film' }, 'Film'), h('option', { value: 'serie' }, 'Série'));
+  const btn = h('button', { class: 'btn', type: 'button', html: `${svg('search')}<span>Chercher</span>` });
+  const results = h('div', { class: 'wl-results' });
+  const hint = h('p', { class: 'field-hint' }, 'Cherche un titre, puis clique sur la bonne affiche pour l’ajouter.');
+  const list = () => ctx.lists?.[f.target];
+  const same = (a, b) => a.titre?.toLowerCase() === b.name.toLowerCase() && (a.annee || '') === (b.year || '');
+  let seq = 0;
+
+  async function search() {
+    const q = input.value.trim();
+    if (!q) return;
+    const mine = ++seq; // seule la dernière recherche lancée affiche ses résultats
+    btn.disabled = true;
+    hint.textContent = 'Recherche des affiches…';
+    try {
+      const type = kind;
+      const found = await api(`/api/watchlist/search?${new URLSearchParams({ q, type })}`, { token });
+      if (mine !== seq) return;
+      hint.textContent = found.length ? 'Clique sur une affiche pour l’ajouter.' : 'Aucun titre trouvé : ajoute-le à la main plus bas.';
+      results.replaceChildren(...found.map((r) => {
+        const already = list()?.has((it) => same(it, r));
+        const img = h('img', { src: r.poster, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+        const item = h('button', { class: `wl-result${already ? ' is-added' : ''}`, type: 'button', title: `${r.name}${r.year ? ` (${r.year})` : ''}` },
+          h('span', { class: 'wl-result-art' }, img, h('span', { class: 'wl-result-add', html: svg(already ? 'check' : 'plus') })),
+          h('strong', {}, r.name),
+          h('small', {}, r.year || ' '));
+        img.addEventListener('error', () => item.remove(), { once: true });
+        item.addEventListener('click', () => {
+          if (item.classList.contains('is-added')) return;
+          list()?.add({ titre: r.name, type, annee: r.year || undefined, poster: r.poster, vu: false });
+          item.classList.add('is-added');
+          item.querySelector('.wl-result-add').innerHTML = svg('check');
+        });
+        return item;
+      }));
+    } catch (err) {
+      if (mine === seq) hint.textContent = err.message;
+    } finally {
+      if (mine === seq) btn.disabled = false;
+    }
+  }
+  btn.addEventListener('click', search);
+  kindSelect.addEventListener('change', () => { kind = kindSelect.value; if (input.value.trim()) search(); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+
+  // Titres gardés dans ce navigateur par l'ancienne version du widget : on propose de les reprendre
+  const stored = store.get('kiosque.watchlist', []).filter((it) => it?.titre);
+  let importBtn = null;
+  let legacy = stored;
+  if (stored.length) {
+    importBtn = h('button', { class: 'btn btn-ghost', type: 'button', hidden: true });
+    // la liste n'est connue qu'une fois le formulaire construit : on ne propose que les titres absents
+    setTimeout(() => {
+      legacy = stored.filter((it) => !list()?.has((x) => x.titre === it.titre));
+      if (!legacy.length) return;
+      importBtn.innerHTML = `${svg('download')}<span>Reprendre ${legacy.length} titre${legacy.length > 1 ? 's' : ''} gardé${legacy.length > 1 ? 's' : ''} dans ce navigateur</span>`;
+      importBtn.hidden = false;
+    }, 0);
+    importBtn.addEventListener('click', () => {
+      for (const it of legacy) {
+        if (list()?.has((x) => x.titre === it.titre)) continue;
+        list()?.add({ titre: it.titre, type: it.type === 'serie' ? 'serie' : 'film', annee: it.annee || undefined, poster: it.poster || undefined, vu: Boolean(it.vu) });
+      }
+      importBtn.remove();
+      hint.textContent = 'Titres repris : enregistre pour les garder.';
+    });
+  }
+
+  return h('div', { class: 'field' },
+    h('label', { class: 'field-label', for: id }, f.label),
+    h('div', { class: 'input-group' }, kindSelect, input, btn),
+    hint,
+    results,
+    importBtn);
 }
 
 function listField(obj, f, ctx) {
